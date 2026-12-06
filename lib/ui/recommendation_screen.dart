@@ -1,0 +1,388 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
+import '../models.dart';
+import '../viewmodels/collection_vm.dart';
+import '../viewmodels/recommendation_vm.dart';
+import 'fragrance_details_screen.dart';
+
+class RecommendationsScreen extends StatefulWidget {
+  const RecommendationsScreen({super.key});
+
+  @override
+  State<RecommendationsScreen> createState() => _RecommendationsScreenState();
+}
+
+class _RecommendationsScreenState extends State<RecommendationsScreen> {
+  bool _hasGenerated = false;
+  final Set<String> _dismissedSlugs = {};
+
+  Future<void> _generateRecommendations() async {
+    final collection = context.read<CollectionViewModel>().collection;
+
+    if (collection.isEmpty) return;
+
+    setState(() {
+      _hasGenerated = true;
+      _dismissedSlugs.clear();
+    });
+
+    await context
+        .read<RecommendationViewModel>()
+        .generateRecommendations(collection);
+  }
+
+  void _handleSwipe(
+    DismissDirection direction,
+    Recommendation recommendation,
+  ) {
+    final fragrance = recommendation.recommendation;
+
+    setState(() {
+      _dismissedSlugs.add(fragrance.slug);
+    });
+
+    if (direction == DismissDirection.startToEnd) {
+      // TODO: Connect WishlistViewModel.addToWishlist()
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${fragrance.name} selected for wishlist. Saving not connected yet.',
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Skipped ${fragrance.name}'),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final recommendationVM = context.watch<RecommendationViewModel>();
+
+    final collectionVM = context.watch<CollectionViewModel>();
+
+    final recommendations = recommendationVM.recommendations
+        .where(
+          (r) => !_dismissedSlugs.contains(
+            r.recommendation.slug,
+          ),
+        )
+        .toList();
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Recommendations'),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              Text(
+                'Discover Your Next Fragrance',
+                style: Theme.of(context).textTheme.headlineSmall,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Find fragrances based on the scents you own.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: recommendationVM.isLoading ||
+                          collectionVM.collection.isEmpty
+                      ? null
+                      : _generateRecommendations,
+                  icon: const Icon(Icons.auto_awesome),
+                  label: const Text(
+                    'Generate Recommendations',
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              Expanded(
+                child: _buildContent(
+                  recommendationVM,
+                  collectionVM,
+                  recommendations,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(
+    RecommendationViewModel recommendationVM,
+    CollectionViewModel collectionVM,
+    List<Recommendation> recommendations,
+  ) {
+    if (collectionVM.collection.isEmpty) {
+      return const _MessageState(
+        icon: Icons.inventory_2_outlined,
+        title: 'Your collection is empty',
+        message: 'Add a fragrance to My Collection to get recommendations.',
+      );
+    }
+
+    if (recommendationVM.isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(),
+      );
+    }
+
+    if (recommendationVM.error != null) {
+      return _MessageState(
+        icon: Icons.error_outline,
+        title: 'Something went wrong',
+        message: recommendationVM.error!,
+        onRetry: _generateRecommendations,
+      );
+    }
+
+    if (!_hasGenerated && recommendationVM.recommendations.isEmpty) {
+      return const _MessageState(
+        icon: Icons.spa_outlined,
+        title: 'Ready to discover?',
+        message: 'Generate recommendations based on your collection.',
+      );
+    }
+
+    if (recommendations.isEmpty) {
+      return _MessageState(
+        icon: Icons.check_circle_outline,
+        title: 'No more recommendations',
+        message: 'You have viewed all available matches, or none were found.',
+        onRetry: _generateRecommendations,
+      );
+    }
+
+    return Column(
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '${recommendations.length} Matches',
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const Text(
+              'Swipe to save or skip',
+              style: TextStyle(fontSize: 12),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Expanded(
+          child: ListView.builder(
+            itemCount: recommendations.length,
+            itemBuilder: (context, index) {
+              final recommendation = recommendations[index];
+              final fragrance = recommendation.recommendation;
+
+              return Dismissible(
+                key: ValueKey(fragrance.slug),
+                direction: DismissDirection.horizontal,
+
+                // Swipe right = wishlist
+                background: Container(
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.all(24),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade700,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Icon(
+                    Icons.favorite,
+                    color: Colors.white,
+                    size: 32,
+                  ),
+                ),
+
+                // Swipe left = skip
+                secondaryBackground: Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.all(24),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: Colors.red.shade700,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Icon(
+                    Icons.close,
+                    color: Colors.white,
+                    size: 32,
+                  ),
+                ),
+
+                onDismissed: (direction) {
+                  _handleSwipe(direction, recommendation);
+                },
+
+                child: _RecommendationCard(
+                  recommendation: recommendation,
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _RecommendationCard extends StatelessWidget {
+  final Recommendation recommendation;
+
+  const _RecommendationCard({
+    required this.recommendation,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final fragrance = recommendation.recommendation;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => FragranceDetailsScreen(
+                slug: fragrance.slug,
+              ),
+            ),
+          );
+        },
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  const CircleAvatar(
+                    child: Icon(Icons.spa_outlined),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          fragrance.name,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        Text(
+                          fragrance.brand ?? 'Unknown brand',
+                        ),
+                      ],
+                    ),
+                  ),
+                  Chip(
+                    label: Text(
+                      '${recommendation.similarityScore}% Match',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (fragrance.family != null) Text('Family: ${fragrance.family}'),
+              if (recommendation.matchingCharacteristics.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                const Text(
+                  'Why this matches:',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: recommendation.matchingCharacteristics
+                      .map(
+                        (characteristic) => Chip(
+                          label: Text(characteristic),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+              const SizedBox(height: 12),
+              const Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text('View Details'),
+                  SizedBox(width: 4),
+                  Icon(Icons.chevron_right),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MessageState extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String message;
+  final VoidCallback? onRetry;
+
+  const _MessageState({
+    required this.icon,
+    required this.title,
+    required this.message,
+    this.onRetry,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 64),
+          const SizedBox(height: 16),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleLarge,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+          ),
+          if (onRetry != null) ...[
+            const SizedBox(height: 16),
+            OutlinedButton(
+              onPressed: onRetry,
+              child: const Text('Try Again'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
