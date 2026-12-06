@@ -1,4 +1,4 @@
-name: live_positions_with_prices
+name: ScentMatch
 description: Search and discover fragrances with ScentMatch.
 publish_to: "none"
 version: 0.1.0+1
