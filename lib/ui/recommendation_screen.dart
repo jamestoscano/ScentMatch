@@ -36,33 +36,29 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
   }
 
   // Handles the swipe gesture
-  void _handleSwipe(
-    DismissDirection direction,
-    Recommendation recommendation,
-  ) {
+  void _handleRecommendationAction(
+    Recommendation recommendation, {
+    required bool save,
+  }) {
     final fragrance = recommendation.recommendation;
+
+    if (save) {
+      context.read<WishlistViewModel>().addToWishlist(fragrance);
+    }
 
     setState(() {
       _dismissedSlugs.add(fragrance.slug);
     });
 
-    if (direction == DismissDirection.startToEnd) {
-      // Add the fragrance to wishlist
-      context.read<WishlistViewModel>().addToWishlist(fragrance);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '${fragrance.name} selected for wishlist.',
-          ),
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          save
+              ? '${fragrance.name} added to wishlist!'
+              : 'Skipped ${fragrance.name}',
         ),
-      );
-    } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Skipped ${fragrance.name}'),
-        ),
-      );
-    }
+      ),
+    );
   }
 
   @override
@@ -185,7 +181,7 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const Text(
-              'Swipe to save or skip',
+              'Swipe or use the buttons',
               style: TextStyle(fontSize: 12),
             ),
           ],
@@ -198,7 +194,7 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
               final recommendation = recommendations[index];
               final fragrance = recommendation.recommendation;
 
-              // makes a horizontal swipe a meaningful user action.
+              // makes a horizontal swipe a  user action
               return Dismissible(
                 key: ValueKey(fragrance.slug),
                 direction: DismissDirection.horizontal,
@@ -236,11 +232,22 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
                 ),
 
                 onDismissed: (direction) {
-                  _handleSwipe(direction, recommendation);
+                  _handleRecommendationAction(
+                    recommendation,
+                    save: direction == DismissDirection.startToEnd,
+                  );
                 },
 
                 child: _RecommendationCard(
                   recommendation: recommendation,
+                  onSave: () => _handleRecommendationAction(
+                    recommendation,
+                    save: true,
+                  ),
+                  onSkip: () => _handleRecommendationAction(
+                    recommendation,
+                    save: false,
+                  ),
                 ),
               );
             },
@@ -254,9 +261,13 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
 // Reusable card for one ranked fragrance recommendation
 class _RecommendationCard extends StatelessWidget {
   final Recommendation recommendation;
+  final VoidCallback onSave;
+  final VoidCallback onSkip;
 
   const _RecommendationCard({
     required this.recommendation,
+    required this.onSave,
+    required this.onSkip,
   });
 
   @override
@@ -308,14 +319,14 @@ class _RecommendationCard extends StatelessWidget {
                   // Shows the final score
                   Chip(
                     label: Text(
+                        // normalize decimal
                         '${recommendation.similarityScore.toStringAsFixed(2)}% Match'),
                   ),
                 ],
               ),
               const SizedBox(height: 16),
 
-              // The score counts up and the progress indicator fills when the
-              // recommendation card first appears on screen.
+              // The score counts up and the progress indicator fills when the recommendation card first appears on screen
               TweenAnimationBuilder<double>(
                 tween: Tween<double>(
                   begin: 0,
@@ -326,7 +337,7 @@ class _RecommendationCard extends StatelessWidget {
                 builder: (context, animatedScore, child) {
                   return Semantics(
                     label: 'Fragrance similarity score: '
-                        '${recommendation.similarityScore} percent',
+                        '${recommendation.similarityScore.toStringAsFixed(2)} percent',
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -335,7 +346,7 @@ class _RecommendationCard extends StatelessWidget {
                           children: [
                             const Text('Similarity score'),
                             Text(
-                              '${animatedScore.round()}%',
+                              '${animatedScore.toStringAsFixed(2)}%',
                               style: Theme.of(context).textTheme.titleMedium,
                             ),
                           ],
@@ -375,6 +386,28 @@ class _RecommendationCard extends StatelessWidget {
                       .toList(),
                 ),
               ],
+              const SizedBox(height: 16),
+
+              // Accessibility support for buttons if user cant swipe
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: onSkip,
+                      icon: const Icon(Icons.close),
+                      label: const Text('Skip'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: onSave,
+                      icon: const Icon(Icons.favorite_border),
+                      label: const Text('Save'),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 12),
               const Row(
                 mainAxisAlignment: MainAxisAlignment.end,

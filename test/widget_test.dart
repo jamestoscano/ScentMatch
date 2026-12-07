@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
-import '../lib/models.dart';
-import '../lib/services/fragrance_api_service.dart';
-import '../lib/viewmodels/fragrance_vm.dart';
-import '../lib/viewmodels/collection_vm.dart';
-import '../lib/viewmodels/wishlist_vm.dart';
-import '../lib/ui/discover_screen.dart';
-import '../lib/ui/collection_screen.dart';
-import '../lib/ui/wishlist_screen.dart';
+import 'package:ScentMatch/models.dart';
+import 'package:ScentMatch/services/fragrance_api_service.dart';
+import 'package:ScentMatch/viewmodels/fragrance_vm.dart';
+import 'package:ScentMatch/viewmodels/collection_vm.dart';
+import 'package:ScentMatch/viewmodels/wishlist_vm.dart';
+import 'package:ScentMatch/ui/discover_screen.dart';
+import 'package:ScentMatch/ui/collection_screen.dart';
+import 'package:ScentMatch/ui/wishlist_screen.dart';
 
 // Fake implementation of the Scento API.
 class FakeFragranceApiService implements FragranceApiService {
