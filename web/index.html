@@ -35,15 +35,112 @@
 </head>
 
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <!-- Launch Screen -->
+  <div id="splash">
+    <div class="splash-content">
+      <div class="splash-icon">
+        <img src="favicon.png" alt="ScentMatch logo">
+      </div>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+      <h1>ScentMatch</h1>
+      <p>Discover your next signature scent.</p>
+
+      <div class="loading-spinner"></div>
+    </div>
+  </div>
+
+  <style>
+    body {
+      margin: 0;
+      background: #172c28;
+    }
+
+    #splash {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #172c28;
+      color: #f6f3ec;
+      font-family: Georgia, serif;
+      transition: opacity 0.35s ease;
+    }
+
+    .splash-content {
+      text-align: center;
+      padding: 24px;
+    }
+
+    .splash-icon img {
+      width: 100px;
+      height: 100px;
+      object-fit: contain;
+      border-radius: 20px;
+    }
+
+    .splash-content h1 {
+      font-size: 36px;
+      margin: 20px 0 8px;
+      letter-spacing: 2px;
+    }
+
+    .splash-content p {
+      color: #c3a675;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      margin-bottom: 32px;
+    }
+
+    .loading-spinner {
+      width: 26px;
+      height: 26px;
+      margin: auto;
+      border: 3px solid rgba(195, 166, 117, 0.25);
+      border-top-color: #c3a675;
+      border-radius: 50%;
+      animation: spin 0.9s linear infinite;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .loading-spinner {
+        animation: none;
+      }
+
+      #splash {
+        transition: none;
+      }
+    }
+  </style>
+
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      const splash = document.getElementById('splash');
+
+      if (splash) {
+        splash.style.opacity = '0';
+
+        splash.addEventListener('transitionend', function () {
+          splash.remove();
+        }, { once: true });
+
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          splash.remove();
+        }
+      }
+    }, { once: true });
+  </script>
+
+
   <script src="flutter_bootstrap.js" async></script>
 </body>
+
 
 </html>
