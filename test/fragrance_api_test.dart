@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import '../services/fragrance_api_service.dart';
+import '../lib/services/fragrance_api_service.dart';
 
 void main() {
   final fragranceApi = ScentoFragranceApiService();

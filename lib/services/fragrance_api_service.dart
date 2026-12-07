@@ -32,12 +32,38 @@ class ScentoFragranceApiService implements FragranceApiService {
     final detail = jsonResponse['detail'];
     final fragrancesJson = detail['matches'] as List<dynamic>;
 
-    return fragrancesJson.map((json) {
-      final fragranceData = json as Map<String, dynamic>;
-      final pageUrl = fragranceData['page'] as String;
-      final slug = Uri.parse(pageUrl).pathSegments.last;
-      return Fragrance.fromJson(fragranceData, slug: slug);
-    }).toList();
+    return fragrancesJson
+        .map((json) {
+          final fragranceData = json as Map<String, dynamic>;
+          final pageUrl = fragranceData['page'] as String?;
+
+          // Reject entries without a valid product-specific URL.
+          if (pageUrl == null) return null;
+
+          final uri = Uri.tryParse(pageUrl);
+          if (uri == null) return null;
+
+          final segments =
+              uri.pathSegments.where((segment) => segment.isNotEmpty).toList();
+
+          // valid url:
+          // /perfumes/layton-parfums-de-marly
+
+          // Reject generic URLs without a slug
+          if (segments.length != 2 || segments.first != 'perfumes') {
+            return null;
+          }
+
+          final slug = segments.last;
+
+          // Convert the valid search result to a Fragrance
+          return Fragrance.fromJson(
+            fragranceData,
+            slug: slug,
+          );
+        })
+        .whereType<Fragrance>()
+        .toList();
   }
 
   // Get fragrance details by slug

@@ -326,7 +326,7 @@
       "languageVersion": "3.3"
     },
     {
-      "name": "live_positions_with_prices",
+      "name": "ScentMatch",
       "rootUri": "../",
       "packageUri": "lib/",
       "languageVersion": "3.4"

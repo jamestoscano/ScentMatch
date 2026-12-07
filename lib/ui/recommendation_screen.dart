@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models.dart';
 import '../viewmodels/collection_vm.dart';
 import '../viewmodels/recommendation_vm.dart';
+import '../viewmodels/wishlist_vm.dart';
 import 'fragrance_details_screen.dart';
 
 class RecommendationsScreen extends StatefulWidget {
@@ -15,8 +16,10 @@ class RecommendationsScreen extends StatefulWidget {
 
 class _RecommendationsScreenState extends State<RecommendationsScreen> {
   bool _hasGenerated = false;
+  // Stores fragrances dismissed
   final Set<String> _dismissedSlugs = {};
 
+  // retrieve and rank matches for owned fragrances.
   Future<void> _generateRecommendations() async {
     final collection = context.read<CollectionViewModel>().collection;
 
@@ -32,6 +35,7 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
         .generateRecommendations(collection);
   }
 
+  // Handles the swipe gesture
   void _handleSwipe(
     DismissDirection direction,
     Recommendation recommendation,
@@ -43,11 +47,12 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
     });
 
     if (direction == DismissDirection.startToEnd) {
-      // TODO: Connect WishlistViewModel.addToWishlist()
+      // Add the fragrance to wishlist
+      context.read<WishlistViewModel>().addToWishlist(fragrance);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '${fragrance.name} selected for wishlist. Saving not connected yet.',
+            '${fragrance.name} selected for wishlist.',
           ),
         ),
       );
@@ -66,6 +71,7 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
 
     final collectionVM = context.watch<CollectionViewModel>();
 
+    // Hide dismissed cards from the list of recommendations
     final recommendations = recommendationVM.recommendations
         .where(
           (r) => !_dismissedSlugs.contains(
@@ -123,6 +129,7 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
     );
   }
 
+  // Renders appropriate loading, error, empty, or success UI states
   Widget _buildContent(
     RecommendationViewModel recommendationVM,
     CollectionViewModel collectionVM,
@@ -191,6 +198,7 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
               final recommendation = recommendations[index];
               final fragrance = recommendation.recommendation;
 
+              // makes a horizontal swipe a meaningful user action.
               return Dismissible(
                 key: ValueKey(fragrance.slug),
                 direction: DismissDirection.horizontal,
@@ -243,6 +251,7 @@ class _RecommendationsScreenState extends State<RecommendationsScreen> {
   }
 }
 
+// Reusable card for one ranked fragrance recommendation
 class _RecommendationCard extends StatelessWidget {
   final Recommendation recommendation;
 
@@ -296,14 +305,54 @@ class _RecommendationCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  // Shows the final score
                   Chip(
                     label: Text(
-                      '${recommendation.similarityScore}% Match',
-                    ),
+                        '${recommendation.similarityScore.toStringAsFixed(2)}% Match'),
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 16),
+
+              // The score counts up and the progress indicator fills when the
+              // recommendation card first appears on screen.
+              TweenAnimationBuilder<double>(
+                tween: Tween<double>(
+                  begin: 0,
+                  end: recommendation.similarityScore.clamp(0, 100).toDouble(),
+                ),
+                duration: const Duration(milliseconds: 1100),
+                curve: Curves.easeOutCubic,
+                builder: (context, animatedScore, child) {
+                  return Semantics(
+                    label: 'Fragrance similarity score: '
+                        '${recommendation.similarityScore} percent',
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text('Similarity score'),
+                            Text(
+                              '${animatedScore.round()}%',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        LinearProgressIndicator(
+                          value: animatedScore / 100,
+                          minHeight: 9,
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 16),
               if (fragrance.family != null) Text('Family: ${fragrance.family}'),
               if (recommendation.matchingCharacteristics.isNotEmpty) ...[
                 const SizedBox(height: 12),
@@ -343,6 +392,7 @@ class _RecommendationCard extends StatelessWidget {
   }
 }
 
+// Shared informational state for empty collections, errors, and no results
 class _MessageState extends StatelessWidget {
   final IconData icon;
   final String title;

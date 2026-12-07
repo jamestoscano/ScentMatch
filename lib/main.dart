@@ -8,6 +8,7 @@ import 'viewmodels/fragrance_vm.dart';
 import 'app.dart';
 import 'services/recommendation_service.dart';
 import 'viewmodels/recommendation_vm.dart';
+import 'viewmodels/wishlist_vm.dart';
 
 void main() {
   runApp(
@@ -18,6 +19,9 @@ void main() {
         ),
         Provider<RecommendationService>(
           create: (_) => RecommendationService(),
+        ),
+        ChangeNotifierProvider<WishlistViewModel>(
+          create: (_) => WishlistViewModel(),
         ),
         ChangeNotifierProvider<RecommendationViewModel>(
           create: (context) => RecommendationViewModel(

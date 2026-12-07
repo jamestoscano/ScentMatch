@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:live_positions_with_prices/models.dart';
-import 'package:live_positions_with_prices/services/fragrance_api_service.dart';
-import 'package:live_positions_with_prices/viewmodels/fragrance_vm.dart';
+import '../lib/models.dart';
+import '../lib/services/fragrance_api_service.dart';
+import '../lib/viewmodels/fragrance_vm.dart';
 
 class _FakeFragranceApiService implements FragranceApiService {
   final fragrance = const Fragrance(name: 'Test scent', slug: 'test-scent');
@@ -15,12 +15,18 @@ class _FakeFragranceApiService implements FragranceApiService {
   }
 
   @override
+  Future<List<Fragrance>> getSimilarFragrances(String slug) async {
+    return [];
+  }
+
+  @override
   Future<Fragrance> getFragranceBySlug(String slug) async {
     loadedSlug = slug;
     return fragrance;
   }
 }
 
+// Unit tests for FragranceViewModel
 void main() {
   test('delegates searches to the injected API service', () async {
     final service = _FakeFragranceApiService();

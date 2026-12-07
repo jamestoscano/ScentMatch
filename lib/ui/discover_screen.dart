@@ -6,6 +6,7 @@ import '../viewmodels/fragrance_vm.dart';
 import 'collection_screen.dart';
 import 'fragrance_details_screen.dart';
 import 'recommendation_screen.dart';
+import 'wishlist_screen.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key});
@@ -50,6 +51,19 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                 context,
                 MaterialPageRoute(
                   builder: (_) => const CollectionScreen(),
+                ),
+              );
+            },
+          ),
+          // Open wishlist
+          IconButton(
+            icon: const Icon(Icons.favorite_border),
+            tooltip: 'My Wishlist',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const WishlistScreen(),
                 ),
               );
             },

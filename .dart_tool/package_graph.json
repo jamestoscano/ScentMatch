@@ -1,10 +1,10 @@
 {
   "roots": [
-    "live_positions_with_prices"
+    "ScentMatch"
   ],
   "packages": [
     {
-      "name": "live_positions_with_prices",
+      "name": "ScentMatch",
       "version": "0.1.0+1",
       "dependencies": [
         "flutter",
