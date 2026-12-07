@@ -97,11 +97,11 @@ flutter run -d chrome
 
 ## Screenshots
 
-[Discover Page](SMDiscover.png)
+![Discover Page](SMDiscover.png)
 
-[Details Page](SMDetails.png)
+![Details Page](SMDetails.png)
 
-[Recommendations Page](SMRecommendation.png) 
+![Recommendations Page](SMRecommendation.png) 
 
 
 
