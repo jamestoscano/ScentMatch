@@ -4,8 +4,8 @@
     "description": "Personalized fragrance discovery",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
+    "background_color": "#172C28",
+    "theme_color": "#172C28",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [
