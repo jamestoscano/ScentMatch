@@ -1,0 +1,36 @@
+
+# Flutter / Dart generated files
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+
+# Dart documentation
+doc/api/
+
+# Flutter build artifacts
+**/flutter/ephemeral/
+**/GeneratedPluginRegistrant.java
+
+# IDE settings
+.idea/
+*.iml
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Logs and temporary files
+*.log
+*.tmp
+*.bak
+*.swp
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
